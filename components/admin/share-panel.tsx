@@ -3,10 +3,10 @@
 import { useEffect, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Check, Copy, ExternalLink, KeyRound, Link2, Loader2, Lock, RefreshCw } from "lucide-react";
-import type { Briefing, Budget, Proposal } from "@/db/schema";
+import type { Briefing, Budget, DesignSystem, Proposal } from "@/db/schema";
 import type { ShareAction } from "@/lib/budget-share";
 
-type Shareable = Budget | Briefing | Proposal;
+type Shareable = Budget | Briefing | Proposal | DesignSystem;
 
 /** Where each kind of document is managed and opened by the client. */
 const KINDS = {
@@ -14,6 +14,8 @@ const KINDS = {
   briefing: { api: "/api/briefings", path: "/f", queryKey: "briefing" },
   // The proposal editor keeps its own copy (with rounds), so this cache key is unused
   proposal: { api: "/api/proposals", path: "/r", queryKey: "proposal-link" },
+  // Same: the design system editor keeps its own copy (with versions)
+  designSystem: { api: "/api/design-systems", path: "/s", queryKey: "design-system-link" },
 } as const;
 
 async function updateShare<T extends Shareable>({
@@ -90,6 +92,16 @@ export function ProposalSharePanel({
   onUpdated?: (proposal: Proposal) => void;
 }) {
   return <SharePanel kind="proposal" item={proposal} onUpdated={onUpdated} />;
+}
+
+export function DesignSystemSharePanel({
+  designSystem,
+  onUpdated,
+}: {
+  designSystem: DesignSystem;
+  onUpdated?: (designSystem: DesignSystem) => void;
+}) {
+  return <SharePanel kind="designSystem" item={designSystem} onUpdated={onUpdated} />;
 }
 
 function SharePanel<T extends Shareable>({

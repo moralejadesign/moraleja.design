@@ -11,8 +11,8 @@ export function generatePin() {
   return String(randomInt(0, 1_000_000)).padStart(6, "0");
 }
 
-/** Cookie set after the PIN is entered; briefings (/f/) and proposals (/r/) use their own prefix and path. */
-export function accessCookieName(token: string, kind: "budget" | "briefing" | "proposal" = "budget") {
+/** Cookie set after the PIN is entered; briefings (/f/), proposals (/r/) and design systems (/s/) use their own prefix. */
+export function accessCookieName(token: string, kind: "budget" | "briefing" | "proposal" | "ds" = "budget") {
   return `${kind}_${token}`;
 }
 
@@ -61,6 +61,11 @@ function secret() {
   const value = process.env.BUDGET_SHARE_SECRET || process.env.CLERK_SECRET_KEY;
   if (!value) throw new Error("BUDGET_SHARE_SECRET is not set");
   return value;
+}
+
+/** HMAC of any text with the share secret, for other signed cookies. */
+export function signText(text: string) {
+  return createHmac("sha256", secret()).update(text).digest("base64url");
 }
 
 /** Cookie proving the PIN was entered; changing the PIN invalidates it. */

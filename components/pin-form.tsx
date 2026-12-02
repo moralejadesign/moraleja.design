@@ -13,8 +13,9 @@ const COPY = {
       budget: "Ingresa el PIN para ver la propuesta",
       briefing: "Ingresa el PIN para abrir el briefing",
       proposal: "Ingresa el PIN para revisar la propuesta",
+      designSystem: "Ingresa el PIN para ver el design system",
     },
-    submit: { budget: "Ver propuesta", briefing: "Abrir", proposal: "Abrir" },
+    submit: { budget: "Ver propuesta", briefing: "Abrir", proposal: "Abrir", designSystem: "Abrir" },
     wrong: (left: number) => `PIN incorrecto. ${left === 1 ? "Te queda 1 intento" : `Te quedan ${left} intentos`}.`,
     locked: `Demasiados intentos. Intenta de nuevo en ${PIN_LOCK_MINUTES} minutos.`,
   },
@@ -23,8 +24,9 @@ const COPY = {
       budget: "Enter the PIN to view the proposal",
       briefing: "Enter the PIN to open the briefing",
       proposal: "Enter the PIN to review the proposal",
+      designSystem: "Enter the PIN to view the design system",
     },
-    submit: { budget: "View proposal", briefing: "Open", proposal: "Open" },
+    submit: { budget: "View proposal", briefing: "Open", proposal: "Open", designSystem: "Open" },
     wrong: (left: number) => `Wrong PIN. ${left === 1 ? "1 attempt" : `${left} attempts`} left.`,
     locked: `Too many attempts. Try again in ${PIN_LOCK_MINUTES} minutes.`,
   },
@@ -38,7 +40,7 @@ export function PinForm({
 }: {
   verify: (prev: PinState, formData: FormData) => Promise<PinState>;
   language: BudgetLanguage;
-  kind?: "budget" | "briefing" | "proposal";
+  kind?: "budget" | "briefing" | "proposal" | "designSystem";
 }) {
   const [state, action, isPending] = useActionState<PinState, FormData>(verify, null);
   const t = COPY[language];

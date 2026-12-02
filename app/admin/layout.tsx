@@ -56,6 +56,12 @@ export default function AdminLayout({
                   >
                     Proposals
                   </Link>
+                  <Link
+                    href="/admin/design-systems"
+                    className="text-sm text-muted-foreground hover:text-foreground transition-colors"
+                  >
+                    Design Systems
+                  </Link>
                 </nav>
               </div>
               <div className="flex items-center gap-4">

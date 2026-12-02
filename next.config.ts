@@ -43,7 +43,8 @@ const nextConfig: NextConfig = {
 
     return [
       {
-        source: "/:all*(svg|jpg|jpeg|png|webp|avif|gif|ico)",
+        // /ds/ serves private design systems with its own headers; a public CDN cache would skip the PIN
+        source: "/:all((?!ds/).*)(svg|jpg|jpeg|png|webp|avif|gif|ico)",
         headers: [
           {
             key: "Cache-Control",
@@ -52,7 +53,7 @@ const nextConfig: NextConfig = {
         ],
       },
       {
-        source: "/:all*(js|css)",
+        source: "/:all((?!ds/).*)(js|css)",
         headers: [
           {
             key: "Cache-Control",

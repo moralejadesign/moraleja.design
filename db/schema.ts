@@ -427,3 +427,50 @@ export const proposalComments = pgTable("proposal_comments", {
 
 export type ProposalComment = typeof proposalComments.$inferSelect;
 export type NewProposalComment = typeof proposalComments.$inferInsert;
+
+// Design systems (a brand's design system site, exported as static files, the client browses)
+export type DesignSystemVersionStatus = "uploading" | "ready";
+
+export const designSystems = pgTable("design_systems", {
+  id: serial("id").primaryKey(),
+  brandName: varchar("brand_name", { length: 255 }).notNull(),
+  // The site is served at /ds/{slug}; the export is built with that base path, so it is fixed once a version exists
+  slug: varchar("slug", { length: 64 }).notNull().unique(),
+  language: varchar("language", { length: 2 }).notNull().default("es").$type<BudgetLanguage>(),
+  // The version the client sees; null until the first upload finishes
+  currentVersionId: integer("current_version_id"),
+  internalNotes: text("internal_notes"),
+  // Private client link: /s/{shareToken}, opened with sharePin (same scheme as budgets)
+  shareToken: varchar("share_token", { length: 64 }).unique(),
+  sharePin: varchar("share_pin", { length: 12 }),
+  shareEnabled: boolean("share_enabled").notNull().default(false),
+  shareFailedAttempts: integer("share_failed_attempts").notNull().default(0),
+  shareLockedUntil: timestamp("share_locked_until"),
+  shareViewCount: integer("share_view_count").notNull().default(0),
+  shareLastViewedAt: timestamp("share_last_viewed_at"),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+export type DesignSystem = typeof designSystems.$inferSelect;
+export type NewDesignSystem = typeof designSystems.$inferInsert;
+
+// One uploaded export (v1, v2…): its files live in Blob under `folder`
+export const designSystemVersions = pgTable("design_system_versions", {
+  id: serial("id").primaryKey(),
+  designSystemId: integer("design_system_id").notNull().references(() => designSystems.id, { onDelete: "cascade" }),
+  number: integer("number").notNull(),
+  note: text("note"),
+  status: varchar("status", { length: 12 }).notNull().default("uploading").$type<DesignSystemVersionStatus>(),
+  // Blob path prefix with a random part, e.g. design-systems/3/k2J9…/
+  folder: varchar("folder", { length: 255 }).notNull(),
+  // Public URL of the folder, e.g. https://…public.blob.vercel-storage.com/design-systems/3/k2J9…/
+  baseUrl: text("base_url"),
+  // Every file of the export, relative to the folder (index.html, _next/static/…)
+  files: jsonb("files").$type<string[]>().notNull().default([]),
+  totalBytes: integer("total_bytes").notNull().default(0),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export type DesignSystemVersion = typeof designSystemVersions.$inferSelect;
+export type NewDesignSystemVersion = typeof designSystemVersions.$inferInsert;
