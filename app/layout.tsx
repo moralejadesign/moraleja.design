@@ -52,7 +52,14 @@ export const metadata: Metadata = {
     card: "summary_large_image",
     title: "Moraleja Design",
     description: "Creative studio shaping brands, visuals, and experiences.",
-    images: ["/brand_assets/MORALEJA_OG.png"],
+    images: [
+      {
+        url: "/brand_assets/MORALEJA_OG.jpg",
+        width: 1200,
+        height: 630,
+        alt: "Moraleja Design",
+      },
+    ],
     creator: "@moralejadesign",
   },
   icons: {
