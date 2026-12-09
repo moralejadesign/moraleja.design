@@ -12,13 +12,13 @@ export const metadata: Metadata = {
     title: `${data.studio.name} ${data.year} Wrapped`,
     description: `Our creative journey through ${data.year}. ${data.metrics.totalProjects} projects crafted, ${data.metrics.totalAssets} assets created.`,
     type: "website",
-    images: ["/brand_assets/MORALEJA_OG.png"],
+    images: ["/brand_assets/MORALEJA_OG.jpg"],
   },
   twitter: {
     card: "summary_large_image",
     title: `${data.studio.name} ${data.year} Wrapped`,
     description: `Our creative journey through ${data.year}.`,
-    images: ["/brand_assets/MORALEJA_OG.png"],
+    images: ["/brand_assets/MORALEJA_OG.jpg"],
   },
 };
 

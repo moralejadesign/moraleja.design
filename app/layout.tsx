@@ -23,7 +23,7 @@ export const viewport: Viewport = {
 };
 
 export const metadata: Metadata = {
-  metadataBase: new URL("https://moraleja.design"),
+  metadataBase: new URL("https://www.moraleja.co"),
   title: {
     default: "Moraleja Design",
     template: "%s | Moraleja Design",
@@ -35,7 +35,7 @@ export const metadata: Metadata = {
   openGraph: {
     type: "website",
     locale: "en_US",
-    url: "https://moraleja.design",
+    url: "https://www.moraleja.co",
     siteName: "Moraleja Design",
     title: "Moraleja Design",
     description: "Creative studio shaping brands, visuals, and experiences.",
