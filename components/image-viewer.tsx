@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState, useRef } from "react";
+import { useCallback, useEffect, useState, useRef, type Ref } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import {
@@ -14,7 +14,7 @@ import {
 } from "lucide-react";
 import { isImageCached, markImageCached, preloadImage } from "@/lib/image-cache";
 
-type GalleryAsset = {
+export type GalleryAsset = {
   id: number;
   url: string;
   type: string;
@@ -32,6 +32,14 @@ interface ImageViewerProps {
   assets: GalleryAsset[];
   onClose: () => void;
   onNavigate: (id: number) => void;
+  /** Laid out but invisible, while the piece is still flying to its place */
+  concealed?: boolean;
+  /** Width / height when known, so the media takes its final size before loading */
+  aspect?: number;
+  mediaRef?: Ref<HTMLDivElement>;
+  onMediaLoad?: () => void;
+  /** Called as the closing fade starts */
+  onExiting?: () => void;
 }
 
 export function ImageViewer({
@@ -39,6 +47,11 @@ export function ImageViewer({
   assets,
   onClose,
   onNavigate,
+  concealed = false,
+  aspect,
+  mediaRef,
+  onMediaLoad,
+  onExiting,
 }: ImageViewerProps) {
   const [showInfo, setShowInfo] = useState(true);
   const [isLoaded, setIsLoaded] = useState(() => isImageCached(asset.url));
@@ -71,12 +84,17 @@ export function ImageViewer({
     }
   }, [asset.url]);
 
+  useEffect(() => {
+    if (isLoaded) onMediaLoad?.();
+  }, [isLoaded, onMediaLoad]);
+
   const handleClose = useCallback(() => {
+    onExiting?.();
     setIsExiting(true);
     setTimeout(() => {
       onClose();
     }, 200);
-  }, [onClose]);
+  }, [onClose, onExiting]);
 
   const handlePrev = useCallback(() => {
     if (prevAsset) {
@@ -134,11 +152,15 @@ export function ImageViewer({
     setIsLoaded(true);
   }, [asset.url]);
 
+  const mediaStyle = aspect
+    ? { width: `min(85vw, ${70 * aspect}vh)`, height: "auto", aspectRatio: aspect }
+    : undefined;
+
   return (
     <div
       className={`fixed inset-0 z-[100] flex items-center justify-center transition-all duration-200 ${
-        isExiting ? "opacity-0" : "opacity-100"
-      }`}
+        isExiting || concealed ? "opacity-0" : "opacity-100"
+      } ${concealed ? "pointer-events-none" : ""}`}
     >
       {/* Backdrop */}
       <div
@@ -187,11 +209,12 @@ export function ImageViewer({
         {/* Image/Video container */}
         <div className="relative flex max-h-[85vh] max-w-[85vw] flex-col items-center">
           {/* Media */}
-          <div className="relative">
+          <div ref={mediaRef} className="relative">
             {asset.type === "video" ? (
               <video
                 key={asset.id}
                 src={asset.url}
+                style={mediaStyle}
                 className={`max-h-[70vh] max-w-full object-contain transition-opacity duration-300 ${
                   isLoaded ? "opacity-100" : "opacity-0"
                 }`}
@@ -219,6 +242,7 @@ export function ImageViewer({
                   sizes="85vw"
                   quality={90}
                   priority
+                  style={mediaStyle}
                   className={`max-h-[70vh] w-auto h-auto object-contain transition-opacity duration-200 ${
                     isLoaded ? "opacity-100" : "opacity-0"
                   }`}

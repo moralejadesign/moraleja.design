@@ -1,12 +1,14 @@
 "use client";
 
 import { useState, useMemo, useEffect, useCallback, memo, useRef } from "react";
-import { Search, X, Image as ImageIcon, Video, Loader2 } from "lucide-react";
+import { Search, X, Image as ImageIcon, Video, Loader2, Orbit } from "lucide-react";
+import dynamic from "next/dynamic";
 import Image from "next/image";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { PREDEFINED_TAGS, normalizeTag } from "@/lib/tags";
-import { ImageViewer } from "@/components/image-viewer";
+import { ImageViewer, type GalleryAsset } from "@/components/image-viewer";
+import type { ExploreMode } from "@/components/gallery-explore/engine";
 import { markImageCached } from "@/lib/image-cache";
 import { MasonryGrid, MasonryCard, useMasonryCardContext } from "@/components/masonry";
 import { useInfiniteScroll } from "@/hooks/use-infinite-scroll";
@@ -14,18 +16,12 @@ import { imageSizes } from "@/components/optimized-image";
 import { useIsBackNavigation } from "@/hooks/use-navigation-type";
 import { useVideoThumbnail } from "@/hooks/use-video-thumbnail";
 
-type GalleryAsset = {
-  id: number;
-  url: string;
-  type: string;
-  title: string | null;
-  description: string | null;
-  altText: string | null;
-  tags: string[] | null;
-  projectId: number | null;
-  projectTitle: string | null;
-  projectSlug: string | null;
-};
+// three.js only loads once someone explores
+const loadExplore = () => import("@/components/gallery-explore").then((m) => m.GalleryExplore);
+const GalleryExplore = dynamic(loadExplore, { ssr: false });
+
+const parseExploreMode = (value: string | null): ExploreMode | null =>
+  value === "wall" || value === "drift" ? value : null;
 
 interface GalleryGridProps {
   assets: GalleryAsset[];
@@ -47,6 +43,9 @@ export function GalleryGrid({ assets, availableTags, pageSize = 9 }: GalleryGrid
     const photoParam = searchParams.get("photo");
     return photoParam ? parseInt(photoParam, 10) : null;
   });
+  const [exploreMode, setExploreMode] = useState<ExploreMode | null>(() =>
+    parseExploreMode(searchParams.get("explore"))
+  );
 
   useEffect(() => {
     const checkMobile = () => setIsMobile(window.innerWidth < 768);
@@ -61,6 +60,7 @@ export function GalleryGrid({ assets, availableTags, pageSize = 9 }: GalleryGrid
       const params = new URLSearchParams(window.location.search);
       const photoId = params.get("photo");
       setViewingAssetId(photoId ? parseInt(photoId, 10) : null);
+      setExploreMode(parseExploreMode(params.get("explore")));
     };
     
     window.addEventListener("popstate", handlePopState);
@@ -101,6 +101,26 @@ export function GalleryGrid({ assets, availableTags, pageSize = 9 }: GalleryGrid
     params.set("photo", assetId.toString());
     window.history.replaceState(null, "", `/gallery?${params.toString()}`);
   }, []);
+
+  const changeExploreMode = useCallback((mode: ExploreMode | null, history: "push" | "replace" = "push") => {
+    setExploreMode(mode);
+    const params = new URLSearchParams(window.location.search);
+    if (mode) {
+      params.set("explore", mode);
+    } else {
+      params.delete("explore");
+    }
+    const queryString = params.toString();
+    const url = queryString ? `/gallery?${queryString}` : "/gallery";
+    if (history === "push") {
+      window.history.pushState(null, "", url);
+    } else {
+      window.history.replaceState(null, "", url);
+    }
+  }, []);
+
+  const switchExploreMode = useCallback((mode: ExploreMode) => changeExploreMode(mode, "replace"), [changeExploreMode]);
+  const exitExplore = useCallback(() => changeExploreMode(null), [changeExploreMode]);
 
   const filteredAssets = useMemo(() => {
     return assets.filter((asset) => {
@@ -276,12 +296,26 @@ export function GalleryGrid({ assets, availableTags, pageSize = 9 }: GalleryGrid
         )}
       </div>
 
-      {/* Results Count */}
-      <div className="text-xs text-muted-foreground/60 font-mono">
-        {pageSize > 0 && hasMore ? (
-          <>{visibleItems.length} of {filteredAssets.length}{hasActiveFilters ? ` (${assets.length} total)` : ""}</>
-        ) : (
-          <>{filteredAssets.length}{hasActiveFilters ? ` / ${assets.length}` : ""} {filteredAssets.length === 1 ? "item" : "items"}</>
+      {/* Results count and explore */}
+      <div className="flex items-center justify-between gap-4">
+        <div className="text-xs text-muted-foreground/60 font-mono">
+          {pageSize > 0 && hasMore ? (
+            <>{visibleItems.length} of {filteredAssets.length}{hasActiveFilters ? ` (${assets.length} total)` : ""}</>
+          ) : (
+            <>{filteredAssets.length}{hasActiveFilters ? ` / ${assets.length}` : ""} {filteredAssets.length === 1 ? "item" : "items"}</>
+          )}
+        </div>
+        {filteredAssets.length > 0 && (
+          <button
+            type="button"
+            onClick={() => changeExploreMode("wall")}
+            onPointerEnter={() => void loadExplore()}
+            onFocus={() => void loadExplore()}
+            className="flex items-center gap-1.5 rounded-md border border-border px-2.5 py-1.5 text-sm text-foreground transition-colors hover:bg-secondary"
+          >
+            <Orbit className="h-3.5 w-3.5" />
+            Explore
+          </button>
         )}
       </div>
 
@@ -332,7 +366,19 @@ export function GalleryGrid({ assets, availableTags, pageSize = 9 }: GalleryGrid
       )}
 
       {/* Image Viewer */}
-      {selectedAsset && (
+      {exploreMode && filteredAssets.length > 0 && (
+        <GalleryExplore
+          assets={filteredAssets}
+          mode={exploreMode}
+          onModeChange={switchExploreMode}
+          onExit={exitExplore}
+          viewing={selectedAsset ?? null}
+          onOpen={openViewer}
+          onNavigate={navigateViewer}
+          onCloseViewer={closeViewer}
+        />
+      )}
+      {selectedAsset && !exploreMode && (
         <ImageViewer
           asset={selectedAsset}
           assets={filteredAssets}

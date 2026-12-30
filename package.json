@@ -73,6 +73,7 @@
     "sonner": "^1.7.4",
     "tailwind-merge": "^3.3.1",
     "tailwindcss-animate": "^1.0.7",
+    "three": "^0.188.0",
     "vaul": "^1.1.2",
     "zod": "3.25.76",
     "zustand": "^5.0.9"
@@ -82,6 +83,7 @@
     "@types/node": "^22",
     "@types/react": "19.3.0",
     "@types/react-dom": "19.3.0",
+    "@types/three": "^0.188.0",
     "dotenv": "^17.2.3",
     "drizzle-kit": "^0.31.8",
     "postcss": "^8.5",
